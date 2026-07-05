@@ -1,0 +1,26 @@
+node_modules/
+.env
+*.log
+*.db
+dist/
+out/
+.dropzone-user-data/
+.dropzone-user-data-*/
+.tmp-*/
+.agents/
+opencode.json
+skills-lock.json
+AGENTS*.md
+app.js
+launcher.html
+nul
+DropeZone_logo.png
+canva_*
+reset-license.js
+dropzone-gui-spec.md
+meme-overlay-spec.md
+supabase/.temp/
+
+# License signing secrets
+keys/private.json
+keys/*.pem

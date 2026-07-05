@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/app.png">
+  <title>DropZone — Discord Drops Overlay</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0d0d0f;
+      color: #e8e8ed;
+      min-height: 100vh;
+    }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px; max-width: 1100px; margin: 0 auto;
+    }
+    .logo { font-weight: 700; font-size: 20px; }
+    .logo span { color: #007aff; }
+    nav a { color: #b0b0b8; text-decoration: none; font-size: 14px; padding: 8px 16px; border-radius: 8px; transition: background .2s; }
+    nav a:hover { background: #1a1a1f; color: #e8e8ed; }
+
+    /* Hero */
+    .hero {
+      position: relative; overflow: hidden; min-height: 520px;
+      padding: 120px 24px 100px; display: flex; align-items: center;
+    }
+    .hero-bg {
+      position: absolute; top: 50%; right: 0; transform: translateY(-50%);
+      width: 70%; height: 130%; pointer-events: none; z-index: 0;
+    }
+    .hero-bg img {
+      width: 100%; height: 100%; object-fit: contain; object-position: right center;
+      display: block;
+    }
+    .hero-overlay {
+      position: absolute; inset: 0; z-index: 1;
+      background: linear-gradient(90deg, #0d0d0f 35%, rgba(13,13,15,0.4) 60%, transparent 80%);
+      pointer-events: none;
+    }
+    .hero-wrapper {
+      position: relative; z-index: 2; width: 100%; max-width: 1200px;
+      margin: 0 auto; padding: 0 24px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .hero-content {
+      max-width: 480px;
+    }
+    .hero h1 { font-size: 48px; font-weight: 800; line-height: 1.15; margin-bottom: 16px; }
+    .hero h1 span { background: linear-gradient(135deg, #007aff, #34c759); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { font-size: 18px; color: #b0b0b8; max-width: 500px; line-height: 1.6; margin: 0; }
+
+    /* Setup Steps */
+    .section { padding: 60px 0; }
+    .section-title { font-size: 28px; font-weight: 700; text-align: center; margin-bottom: 48px; }
+    .steps {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+    }
+    .step {
+      background: #1a1a1f; border: 1px solid #2a2a30; border-radius: 14px;
+      padding: 28px 24px;
+    }
+    .step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; border-radius: 8px;
+      background: linear-gradient(135deg, rgba(0,122,255,0.12), rgba(100,44,255,0.08));
+      color: #007aff;
+      font-size: 13px; font-weight: 700; margin-bottom: 16px;
+    }
+    .step h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .step p { font-size: 13px; color: #888; line-height: 1.6; margin: 0; }
+
+
+    /* Features grid */
+    .features-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+    }
+    .feature-card {
+      background: #1a1a1f; border: 1px solid #2a2a30; border-radius: 12px;
+      padding: 24px; text-align: center;
+    }
+    .feature-card .icon { font-size: 28px; margin-bottom: 12px; }
+    .feature-card h4 { font-size: 14px; margin-bottom: 6px; }
+    .feature-card p { font-size: 12px; color: #888; line-height: 1.5; }
+
+    /* Pricing card */
+    .pricing-row {
+      display: flex; align-items: flex-start; justify-content: center; gap: 32px;
+    }
+    .pricing-card {
+      background: #1a1a1f; border: 1px solid #2a2a30; border-radius: 16px;
+      padding: 48px; max-width: 480px; width: 100%; text-align: center;
+    }
+    .pricing-card .price { font-size: 56px; font-weight: 700; margin-bottom: 4px; }
+    .pricing-card .price span { font-size: 24px; color: #888; }
+    .pricing-card .period { color: #888; font-size: 14px; margin-bottom: 32px; }
+    .pricing-card .features-list {
+      text-align: left; margin-bottom: 32px; list-style: none;
+    }
+    .pricing-card .features-list li {
+      padding: 8px 0; font-size: 14px; color: #b0b0b8;
+    }
+    .pricing-card .features-list li::before {
+      content: '✓'; color: #34c759; font-weight: 700; margin-right: 10px;
+    }
+    .btn {
+      width: 100%; padding: 14px; border: none; border-radius: 10px;
+      font-size: 16px; font-weight: 600; cursor: pointer; transition: opacity .2s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn-primary { background: #007aff; color: #fff; }
+    .btn-success { background: #34c759; color: #fff; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .code-box {
+      margin-top: 24px; padding: 16px; background: #0d0d0f;
+      border: 1px solid #2a2a30; border-radius: 10px;
+      font-family: 'SF Mono', 'Cascadia Code', monospace; font-size: 13px;
+      word-break: break-all; line-height: 1.6; display: none; user-select: all;
+    }
+    .code-box.show { display: block; }
+    .hint { font-size: 12px; color: #666; margin-top: 16px; }
+    .error { color: #ff453a; font-size: 14px; margin-top: 12px; display: none; }
+    .spinner {
+      display: inline-block; width: 18px; height: 18px;
+      border: 2px solid rgba(255,255,255,.3); border-top-color: #fff;
+      border-radius: 50%; animation: spin .6s linear infinite;
+      vertical-align: middle; margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .divider { border: none; border-top: 1px solid #2a2a30; margin: 0; }
+
+    /* Footer */
+    footer { text-align: center; padding: 32px 24px; color: #555; font-size: 13px; }
+
+    @media (max-width: 768px) {
+      .hero h1 { font-size: 32px; }
+      .steps { grid-template-columns: 1fr 1fr; }
+      .features-grid { grid-template-columns: 1fr; }
+      .pricing-row { flex-direction: column; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><span>Drop</span>Zone</div>
+  <a href="#buy">Get Pro</a>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-bg">
+    <img src="/app.png" alt="">
+  </div>
+  <div class="hero-overlay"></div>
+  <div class="hero-wrapper">
+    <div class="hero-content">
+      <h1>Show chat drops<br>on your stream <span>instantly</span></h1>
+      <p>
+        DropZone connects your Discord server to OBS (or any browser source) and displays
+        messages, media, and TTS as they come in — with full moderation, cooldowns, and per-user control.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Setup in 4 Steps -->
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">Setup in 4 Steps</h2>
+    <p style="text-align:center;color:#888;margin-bottom:44px;font-size:16px">Get live in under 2 minutes.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <h3>Invite DropZone Bot</h3>
+        <p>Click Invite Bot, choose your server, approve the permissions.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <h3>Enable Developer Mode</h3>
+        <p>Discord only shows Copy ID after Developer Mode is enabled.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <h3>Paste Your Channel ID</h3>
+        <p>Right-click your drop channel, copy its ID, and paste it into DropZone.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <h3>Add DropZone To OBS</h3>
+        <p>Add a Browser Source, paste the overlay URL, enable transparency.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- Features -->
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">Everything included</h2>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="icon">💬</div>
+        <h4>Text drops</h4>
+        <p>Auto-sized, line-clamped text drops that never overflow.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🎵</div>
+        <h4>Audio alerts</h4>
+        <p>Play custom sounds with every drop, or set up TTS for chat messages.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🎬</div>
+        <h4>Video drops</h4>
+        <p>TikTok, Instagram Reels, YouTube embeds — play directly in overlay.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🛡️</div>
+        <h4>Moderation</h4>
+        <p>Ban or timeout users from the launcher UI. Silently blocks their drops.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">⏱️</div>
+        <h4>Cooldowns</h4>
+        <p>Per-user and global cooldowns prevent spam. Fully configurable.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🎨</div>
+        <h4>Customization</h4>
+        <p>Position, animations, colors, author tags — tune every aspect.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">⌨️</div>
+        <h4>Global shortcuts</h4>
+        <p>Skip or clear drops with configurable hotkeys — works even when the game is focused.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">📊</div>
+        <h4>Stats & history</h4>
+        <p>Live drop counter, per-user stats, and full history with search.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🚫</div>
+        <h4>No watermark</h4>
+        <p>Pro removes the watermark. Clean, professional look for your stream.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- Buy -->
+<section class="section" id="buy">
+  <div class="container">
+    <h2 class="section-title">Get DropZone Pro</h2>
+    <div class="pricing-row">
+      <div class="pricing-card">
+        <div class="price">$19<span>99</span></div>
+        <p class="period">one-time payment, lifetime license</p>
+        <ul class="features-list">
+          <li>Unlimited drops — no caps</li>
+          <li>TikTok, Instagram & YouTube embeds</li>
+          <li>Custom sounds & TTS (Google Translate)</li>
+          <li>Per-user & global cooldowns</li>
+          <li>Global keyboard shortcuts</li>
+          <li>History export</li>
+          <li>No watermark</li>
+          <li>Lifetime updates</li>
+        </ul>
+        <button class="btn btn-primary" id="buyBtn" onclick="purchase()">Buy Now</button>
+        <div class="code-box" id="codeBox"></div>
+        <div class="error" id="errorMsg"></div>
+        <div class="hint" id="hint">Click Buy to generate your license key.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<footer>
+  DropZone &mdash; Discord stream overlay app
+</footer>
+
+<script>
+  async function purchase() {
+    const btn = document.getElementById('buyBtn');
+    const codeBox = document.getElementById('codeBox');
+    const errorMsg = document.getElementById('errorMsg');
+    const hint = document.getElementById('hint');
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Processing...';
+    codeBox.classList.remove('show');
+    errorMsg.style.display = 'none';
+
+    try {
+      const res = await fetch('/api/purchase', { method: 'POST' });
+      const data = await res.json();
+
+      if (data.ok && data.code) {
+        codeBox.textContent = data.code;
+        codeBox.classList.add('show');
+        btn.className = 'btn btn-success';
+        btn.innerHTML = 'Purchase Complete';
+        hint.textContent = 'Copy this key and paste it in the DropZone app activation modal to unlock Pro.';
+      } else {
+        throw new Error(data.error || 'Failed to generate key');
+      }
+    } catch (e) {
+      errorMsg.textContent = e.message;
+      errorMsg.style.display = 'block';
+      btn.disabled = false;
+      btn.innerHTML = 'Buy Now';
+    }
+  }
+</script>
+</body>
+</html>

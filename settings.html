@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MemeOverlay Settings</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 18px;
+      background: #020511;
+      color: #f4f8ff;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    .shell {
+      display: grid;
+      gap: 16px;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      line-height: 1.2;
+    }
+
+    .mini-logo {
+      width: 124px;
+      height: 34px;
+      object-fit: contain;
+      object-position: left center;
+      filter: drop-shadow(0 0 12px rgba(0, 208, 255, 0.28));
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #00d0ff;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #00d0ff;
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #00d0ff;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      min-height: 34px;
+      border: 1px solid rgba(0, 208, 255, 0.22);
+      border-radius: 7px;
+      background: #101737;
+      color: #f4f8ff;
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.primary {
+      flex: 1;
+      border-color: #00d0ff;
+      background: linear-gradient(135deg, #00d0ff, #1c8cff 52%, #7c2cff);
+      color: #fff;
+    }
+
+    button.secondary {
+      flex: 1;
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="topline">
+      <img class="mini-logo" src="assets/DropZone_logo.png" alt="DropZone">
+      <div class="status"><span class="dot"></span>Running</div>
+    </div>
+
+    <label>
+      <span id="volume-label">Volume: 80%</span>
+      <input id="volume" type="range" min="0" max="100" value="80">
+    </label>
+
+    <label class="check">
+      <input id="muted" type="checkbox">
+      Mute audio
+    </label>
+
+    <div class="row">
+      <button class="primary" id="test" type="button">Test Drop</button>
+      <button class="secondary" id="clear" type="button">Clear Queue</button>
+    </div>
+  </main>
+
+  <script>
+    const volume = document.getElementById('volume');
+    const muted = document.getElementById('muted');
+    const label = document.getElementById('volume-label');
+    const test = document.getElementById('test');
+    const clear = document.getElementById('clear');
+
+    function renderState(state) {
+      const percent = Math.round((state.volume || 0) * 100);
+      volume.value = String(percent);
+      muted.checked = Boolean(state.muted);
+      label.textContent = `Volume: ${percent}%`;
+    }
+
+    volume.addEventListener('input', () => {
+      const next = Number(volume.value);
+      label.textContent = `Volume: ${next}%`;
+      window.memeOverlay.sendVolume(next / 100);
+    });
+
+    muted.addEventListener('change', () => {
+      window.memeOverlay.sendMute(muted.checked);
+    });
+
+    test.addEventListener('click', () => {
+      window.memeOverlay.sendTestDrop();
+    });
+
+    clear.addEventListener('click', () => {
+      window.memeOverlay.sendClearQueue();
+    });
+
+    if (window.memeOverlay) {
+      window.memeOverlay.onSettingsState(renderState);
+    }
+  </script>
+</body>
+</html>

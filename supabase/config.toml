@@ -1,0 +1,13 @@
+project_id = "dropzone"
+
+[functions.license-status]
+verify_jwt = true
+
+[functions.create-payment-checkout]
+verify_jwt = true
+
+[functions.lemonsqueezy-webhook]
+verify_jwt = false
+
+[functions.payment-return]
+verify_jwt = false

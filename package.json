@@ -1,0 +1,82 @@
+{
+  "name": "dropzone",
+  "version": "1.1.0",
+  "description": "Premium Discord drop overlay for streamers.",
+  "productName": "DropZone",
+  "main": "main.js",
+  "scripts": {
+    "bot": "node bot.js",
+    "launcher": "electron .",
+    "overlay": "electron . --overlay-only",
+    "start": "electron .",
+    "dev": "electron .",
+    "dev:free": "set DROPZONE_EDITION=free&& electron .",
+    "dev:pro": "set DROPZONE_EDITION=pro&& electron .",
+    "build": "set DROPZONE_EDITION=pro&& electron-builder --config.appId=com.dropzone.app --config.productName=\"DropZone\" --config.artifactName=\"DropZone-Setup-${version}-${arch}.${ext}\"",
+    "build:free": "set DROPZONE_EDITION=free&& electron-builder --config.extraMetadata.dropzoneEdition=free --config.appId=com.dropzone.free --config.productName=\"DropZone Free\" --config.nsis.shortcutName=\"DropZone Free\" --config.artifactName=\"DropZone-Free-${version}-${arch}.${ext}\"",
+    "build:pro": "set DROPZONE_EDITION=pro&& electron-builder --config.extraMetadata.dropzoneEdition=pro --config.appId=com.dropzone.pro --config.productName=\"DropZone Pro\" --config.nsis.shortcutName=\"DropZone Pro\" --config.artifactName=\"DropZone-Pro-${version}-${arch}.${ext}\"",
+    "check": "node --check auth-service.js && node --check bot.js && node --check main.js && node --check preload.js && node --check tray.js && node --check license.js && node --check media-resolver.js"
+  },
+  "keywords": [
+    "discord",
+    "electron",
+    "overlay",
+    "obs",
+    "streaming"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5",
+    "tweetnacl": "^1.0.3",
+    "ws": "^8.18.0",
+    "yt-dlp-exec": "^1.0.2"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "electron": "^41.0.0",
+    "electron-builder": "^26.8.1"
+  },
+  "build": {
+    "appId": "com.dropzone.app",
+    "productName": "DropZone",
+    "compression": "maximum",
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/yt-dlp-exec/**/*"
+    ],
+    "afterPack": "scripts/after-pack.js",
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "installerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "shortcutName": "DropZone",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "files": [
+      "src/**/*",
+      "renderer/**/*",
+      "assets/**/*",
+      "main.js",
+      "auth-service.js",
+      "preload.js",
+      "overlay.html",
+      "settings.html",
+      "tray.js",
+      "bot.js",
+      "license.js",
+      "media-resolver.js",
+      "token-vault.js",
+      "node_modules/yt-dlp-exec/**/*",
+      "package.json"
+    ]
+  }
+}

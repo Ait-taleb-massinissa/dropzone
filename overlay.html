@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MemeOverlay</title>
+  <style>
+    :root {
+      --shadow: 0 10px 44px rgba(0, 0, 0, 0.62);
+      --discord: rgba(0, 208, 255, 0.92);
+      --danger: rgba(128, 32, 255, 0.92);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      user-select: none;
+    }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .meme-wrapper {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-width: min(68vw, 980px);
+      padding: 16px;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .meme-media {
+      display: block;
+      max-width: 55vw;
+      max-height: 55vh;
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      object-fit: contain;
+      background: rgba(0, 0, 0, 0.14);
+      margin: 0;
+    }
+
+    .meme-text {
+      max-width: 65vw;
+      padding: 20px 32px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.82);
+      color: #fff;
+      font-size: clamp(1.1rem, 2.4vw, 2rem);
+      font-weight: 800;
+      line-height: 1.35;
+      text-align: center;
+      overflow-wrap: anywhere;
+      box-shadow: var(--shadow);
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .meme-text--md { font-size: clamp(0.85rem, 1.8vw, 1.4rem); }
+    .meme-text--sm { font-size: clamp(0.7rem, 1.4vw, 1.1rem); }
+    .meme-text--xs { font-size: clamp(0.6rem, 1.1vw, 0.9rem); }
+
+    .discord-emoji {
+      display: inline;
+      width: 2.8em;
+      height: 2.8em;
+      vertical-align: middle;
+      object-fit: contain;
+    }
+
+    .audio-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      min-width: 240px;
+      max-width: 55vw;
+      padding: 20px 28px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.82);
+      box-shadow: var(--shadow);
+    }
+
+    .audio-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--discord), var(--danger));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .audio-title {
+      color: #fff;
+      font-size: clamp(1rem, 2.5vw, 1.6rem);
+      font-weight: 700;
+      text-align: center;
+      overflow-wrap: anywhere;
+      max-width: 100%;
+    }
+
+    .audio-visualizer {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 32px;
+      width: 100%;
+      max-width: 200px;
+    }
+
+    .audio-visualizer .bar {
+      flex: 1;
+      min-width: 3px;
+      border-radius: 2px 2px 0 0;
+      background: linear-gradient(180deg, var(--discord), var(--accent));
+      animation: audioBars 0.8s ease-in-out infinite alternate;
+      transform-origin: bottom;
+    }
+
+    .audio-visualizer .bar:nth-child(1) { animation-delay: 0.0s; height: 40%; }
+    .audio-visualizer .bar:nth-child(2) { animation-delay: 0.1s; height: 70%; }
+    .audio-visualizer .bar:nth-child(3) { animation-delay: 0.2s; height: 50%; }
+    .audio-visualizer .bar:nth-child(4) { animation-delay: 0.05s; height: 90%; }
+    .audio-visualizer .bar:nth-child(5) { animation-delay: 0.15s; height: 60%; }
+    .audio-visualizer .bar:nth-child(6) { animation-delay: 0.08s; height: 80%; }
+    .audio-visualizer .bar:nth-child(7) { animation-delay: 0.18s; height: 45%; }
+    .audio-visualizer .bar:nth-child(8) { animation-delay: 0.12s; height: 75%; }
+
+    @keyframes audioBars {
+      0% { transform: scaleY(0.3); }
+      100% { transform: scaleY(1); }
+    }
+
+    .author-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      max-width: min(50vw, 460px);
+      min-height: 28px;
+      margin-top: 9px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--discord);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .author-avatar {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.28);
+      object-fit: cover;
+    }
+
+    #queue-badge,
+    #status-badge {
+      position: fixed;
+      right: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 30px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      color: #fff;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 0.9rem;
+      font-weight: 800;
+      line-height: 1;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
+    }
+
+    #queue-badge {
+      top: 20px;
+      background: var(--danger);
+    }
+
+    #status-badge {
+      top: 58px;
+      background: rgba(35, 39, 42, 0.86);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    #watermark-badge {
+      position: fixed;
+      left: 20px;
+      top: 18px;
+      min-height: 28px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(2, 5, 17, 0.64);
+      color: rgba(255, 255, 255, 0.76);
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
+    }
+
+    .hidden {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+
+    @keyframes popIn {
+      0% {
+        transform: var(--position-transform) scale(0.4) rotate(-4deg);
+        opacity: 0;
+      }
+      60% {
+        transform: var(--position-transform) scale(1.08) rotate(1deg);
+        opacity: 1;
+      }
+      100% {
+        transform: var(--position-transform) scale(1) rotate(0deg);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeOut {
+      from {
+        transform: var(--position-transform) scale(1);
+        opacity: 1;
+      }
+      to {
+        transform: var(--position-transform) scale(0.9);
+        opacity: 0;
+      }
+    }
+
+    @keyframes slideDownIn {
+      0% {
+        transform: var(--position-transform) translateY(-36px);
+        opacity: 0;
+      }
+      100% {
+        transform: var(--position-transform);
+        opacity: 1;
+      }
+    }
+
+    @keyframes fadeIn {
+      from {
+        transform: var(--position-transform);
+        opacity: 0;
+      }
+      to {
+        transform: var(--position-transform);
+        opacity: 1;
+      }
+    }
+
+    @keyframes bounceIn {
+      0% {
+        transform: var(--position-transform) scale(0.8);
+        opacity: 0;
+      }
+      55% {
+        transform: var(--position-transform) scale(1.08);
+        opacity: 1;
+      }
+      78% {
+        transform: var(--position-transform) scale(0.96);
+      }
+      100% {
+        transform: var(--position-transform) scale(1);
+      }
+    }
+
+    .entry-pop,
+    .pop-in {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .entry-slide {
+      animation: slideDownIn 0.32s ease-out forwards;
+    }
+
+    .entry-fade {
+      animation: fadeIn 0.28s ease-out forwards;
+    }
+
+    .entry-bounce {
+      animation: bounceIn 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .fade-out {
+      animation: fadeOut 0.4s ease forwards;
+    }
+  </style>
+</head>
+<body>
+  <div id="overlay"></div>
+  <div id="queue-badge" class="hidden">+0 waiting</div>
+  <div id="status-badge" class="hidden">Disconnected</div>
+  <div id="watermark-badge">DropZone Free</div>
+
+  <script>
+    (() => {
+      const DEFAULTS = {
+        wsUrl: 'ws://localhost:3069',
+        displayDurationMs: 5000,
+        maxQueueSize: 20,
+        volume: 0.8,
+        randomizePosition: true,
+        defaultPosition: 'center',
+        playDropSound: false,
+        dropSound: 'Pop',
+        textToSpeechEnabled: false,
+        textToSpeechUrl: 'http://localhost:3070/tts',
+        textToSpeechLanguage: 'auto',
+        muteWhenFocused: false,
+        entryAnimation: 'Pop In',
+        showAuthorTag: true,
+        authorTagColor: '#00D0FF',
+        maxVideoDurationMs: 30000,
+        allowVideoDrops: false,
+        watermark: true
+      };
+
+      const overlay = document.getElementById('overlay');
+      const queueBadge = document.getElementById('queue-badge');
+      const statusBadge = document.getElementById('status-badge');
+      const watermarkBadge = document.getElementById('watermark-badge');
+      const queue = [];
+      const positions = [
+        { name: 'center', top: '50%', left: '50%' },
+        { name: 'top-left', top: '16%', left: '17%' },
+        { name: 'top-center', top: '16%', left: '50%' },
+        { name: 'top-right', top: '16%', left: '83%' },
+        { name: 'middle-left', top: '50%', left: '17%' },
+        { name: 'middle-right', top: '50%', left: '83%' },
+        { name: 'bottom-left', top: '75%', left: '17%' },
+        { name: 'bottom-center', top: '75%', left: '50%' },
+        { name: 'bottom-right', top: '75%', left: '83%' }
+      ];
+
+      let socket = null;
+      let reconnectTimer = null;
+      let isShowing = false;
+      let currentWrapper = null;
+      let currentItem = null;
+      let currentKind = 'idle';
+      let nextDropId = 1;
+      let displayDurationMs = DEFAULTS.displayDurationMs;
+      let maxQueueSize = DEFAULTS.maxQueueSize;
+      let maxVideoDurationMs = DEFAULTS.maxVideoDurationMs || 30000;
+      let volume = DEFAULTS.volume;
+      let randomizePosition = DEFAULTS.randomizePosition;
+      let defaultPosition = DEFAULTS.defaultPosition;
+      let playDropSoundEnabled = DEFAULTS.playDropSound;
+      let dropSound = DEFAULTS.dropSound;
+let textToSpeechEnabled = DEFAULTS.textToSpeechEnabled;
+        let textToSpeechUrl = DEFAULTS.textToSpeechUrl;
+        let textToSpeechLanguage = DEFAULTS.textToSpeechLanguage;
+      let muteWhenFocused = DEFAULTS.muteWhenFocused;
+      let entryAnimation = DEFAULTS.entryAnimation;
+      let showAuthorTag = DEFAULTS.showAuthorTag;
+      let authorTagColor = DEFAULTS.authorTagColor;
+      let allowVideoDrops = DEFAULTS.allowVideoDrops;
+      let watermark = DEFAULTS.watermark;
+      let audioContext = null;
+      let activeSpeech = null;
+
+      function connect() {
+        clearTimeout(reconnectTimer);
+        setStatus('Connecting');
+        socket = new WebSocket(DEFAULTS.wsUrl);
+
+        socket.addEventListener('open', () => {
+          console.log('Overlay connected');
+          setStatus('');
+          publishQueueState();
+        });
+
+        socket.addEventListener('message', (event) => {
+          const message = parseJson(event.data);
+          if (!message) return;
+
+          if (message.type === 'meme') {
+            enqueue(message.payload);
+            return;
+          }
+
+          if (message.type === 'config' && message.payload) {
+            applyConfig(message.payload);
+          }
+        });
+
+        socket.addEventListener('close', () => {
+          setStatus('Disconnected');
+          publishQueueState(false);
+          reconnectTimer = setTimeout(connect, 2000);
+        });
+
+        socket.addEventListener('error', () => {
+          setStatus('Disconnected');
+          publishQueueState(false);
+          socket.close();
+        });
+      }
+
+      function parseJson(value) {
+        try {
+          return JSON.parse(value);
+        } catch (error) {
+          console.warn('Invalid WebSocket message', error);
+          return null;
+        }
+      }
+
+      function applyConfig(config) {
+        const nextDisplayDuration = Number(config.displayDurationMs);
+        const nextMaxQueueSize = Number(config.maxQueueSize);
+        const nextMaxVideoDuration = Number(config.maxVideoDurationMs);
+        const nextVolume = Number(config.defaultVolume);
+
+        if (Number.isFinite(nextDisplayDuration)) {
+          displayDurationMs = Math.max(1000, nextDisplayDuration);
+        }
+
+        if (Number.isFinite(nextMaxQueueSize)) {
+          maxQueueSize = Math.max(1, nextMaxQueueSize);
+        }
+
+        if (Number.isFinite(nextMaxVideoDuration)) {
+          maxVideoDurationMs = Math.max(1000, Math.min(300000, nextMaxVideoDuration));
+        }
+
+        while (queue.length > maxQueueSize) {
+          queue.shift();
+        }
+
+        if (Number.isFinite(nextVolume)) {
+          setVolume(nextVolume);
+        }
+
+        randomizePosition = readBoolean(config.randomizePosition, randomizePosition);
+        defaultPosition = normalizePosition(config.defaultPosition || defaultPosition);
+        playDropSoundEnabled = readBoolean(config.playDropSound, playDropSoundEnabled);
+        dropSound = String(config.dropSound || dropSound || DEFAULTS.dropSound);
+        textToSpeechEnabled = readBoolean(config.textToSpeechEnabled, textToSpeechEnabled);
+        textToSpeechUrl = String(config.textToSpeechUrl || textToSpeechUrl || DEFAULTS.textToSpeechUrl);
+        textToSpeechLanguage = String(config.textToSpeechLanguage || textToSpeechLanguage || DEFAULTS.textToSpeechLanguage);
+        if (!textToSpeechEnabled) cancelSpeech();
+        muteWhenFocused = readBoolean(config.muteWhenFocused, muteWhenFocused);
+        entryAnimation = String(config.entryAnimation || entryAnimation || DEFAULTS.entryAnimation);
+        showAuthorTag = readBoolean(config.showAuthorTag, showAuthorTag);
+        authorTagColor = normalizeColor(config.authorTagColor || authorTagColor);
+        allowVideoDrops = readBoolean(config.allowVideoDrops, allowVideoDrops);
+        watermark = readBoolean(config.watermark, watermark);
+        watermarkBadge.classList.toggle('hidden', !watermark);
+
+        updateQueueBadge();
+        sendQueueSize();
+        publishQueueState();
+      }
+
+      function readBoolean(value, fallback) {
+        if (typeof value === 'boolean') return value;
+        const normalized = String(value || '').trim().toLowerCase();
+        if (['true', '1', 'yes', 'on'].includes(normalized)) return true;
+        if (['false', '0', 'no', 'off'].includes(normalized)) return false;
+        return fallback;
+      }
+
+      function normalizePosition(value) {
+        return positions.some((position) => position.name === value) ? value : DEFAULTS.defaultPosition;
+      }
+
+      function normalizeColor(value) {
+        const color = String(value || '').trim();
+        if (window.CSS && CSS.supports && CSS.supports('color', color)) return color;
+        return DEFAULTS.authorTagColor;
+      }
+
+      function setStatus(text) {
+        if (!text) {
+          statusBadge.classList.add('hidden');
+          statusBadge.textContent = '';
+          return;
+        }
+
+        statusBadge.textContent = text;
+        statusBadge.classList.remove('hidden');
+      }
+
+      function sendQueueSize() {
+        if (!socket || socket.readyState !== WebSocket.OPEN) return;
+        socket.send(JSON.stringify({ type: 'queue_size', size: queue.length }));
+      }
+
+      function inferKind(item) {
+        const attachment = item && Array.isArray(item.attachments) ? item.attachments[0] : null;
+        if (attachment && isVideo(attachment)) return 'video';
+        if (attachment && isGif(attachment)) return 'gif';
+        if (attachment && isImage(attachment)) return 'image';
+        return item && item.text ? 'text' : 'unknown';
+      }
+
+      function summarizeItem(item, kind) {
+        if (!item) return null;
+        const attachment = Array.isArray(item.attachments) ? item.attachments[0] : null;
+
+        return {
+          id: item._dropId,
+          author: item.author || 'Discord',
+          text: item.text || '',
+          kind: kind || inferKind(item),
+          attachments: Array.isArray(item.attachments) ? item.attachments.length : 0,
+          thumbnail: attachment && (isImage(attachment) || isGif(attachment)) ? attachment.url : '',
+          url: attachment ? attachment.url : '',
+          timestamp: item.timestamp || Date.now()
+        };
+      }
+
+      function publishQueueState(forceConnected) {
+        if (!window.memeOverlay || typeof window.memeOverlay.sendQueueState !== 'function') return;
+
+        window.memeOverlay.sendQueueState({
+          connected: typeof forceConnected === 'boolean'
+            ? forceConnected
+            : Boolean(socket && socket.readyState === WebSocket.OPEN),
+          waiting: queue.length,
+          maxQueueSize,
+          isShowing,
+          current: summarizeItem(currentItem, currentKind),
+          items: queue.map((item) => summarizeItem(item)),
+          updatedAt: new Date().toISOString()
+        });
+      }
+
+      function normalizePayload(payload) {
+        if (!payload) return null;
+        const allAttachments = Array.isArray(payload.attachments) ? payload.attachments : [];
+        console.log('[OVERLAY DEBUG] normalizePayload received', allAttachments.length, 'attachments');
+        allAttachments.forEach((a, i) => console.log('[OVERLAY DEBUG]   attachment[' + i + '] kind=' + a.kind + ' type=' + a.type + ' social=' + a.socialPlatform + ' isVideo=' + isVideo(a)));
+        const attachments = allAttachments.filter((attachment) => allowVideoDrops || !isVideo(attachment));
+        console.log('[OVERLAY DEBUG] normalizePayload filtered to', attachments.length, 'attachments');
+        const text = String(payload.text || '').trim();
+        if (attachments.length === 0 && text.length === 0) return null;
+
+        return {
+          ...payload,
+          text,
+          attachments,
+          _dropId: payload._dropId || `drop-${Date.now()}-${nextDropId++}`
+        };
+      }
+
+      function enqueue(payload) {
+        const item = normalizePayload(payload);
+        if (!item) return;
+
+        if (queue.length >= maxQueueSize) {
+          console.warn('Meme queue full; dropping oldest item');
+          queue.shift();
+        }
+
+        queue.push(item);
+        updateQueueBadge();
+        sendQueueSize();
+        publishQueueState();
+
+        if (!isShowing) {
+          showNext();
+        }
+      }
+
+      function updateQueueBadge() {
+        if (queue.length === 0) {
+          queueBadge.classList.add('hidden');
+          queueBadge.textContent = '+0 waiting';
+          return;
+        }
+
+        queueBadge.textContent = `+${queue.length} waiting`;
+        queueBadge.classList.remove('hidden');
+      }
+
+      function showNext() {
+        if (queue.length === 0) {
+          isShowing = false;
+          currentItem = null;
+          currentKind = 'idle';
+          updateQueueBadge();
+          sendQueueSize();
+          publishQueueState();
+          return;
+        }
+
+        isShowing = true;
+        const item = queue.shift();
+        updateQueueBadge();
+        sendQueueSize();
+        publishQueueState();
+        displayMeme(item);
+      }
+
+      function displayMeme(item) {
+        const wrapper = document.createElement('div');
+        wrapper.className = `meme-wrapper ${entryAnimationClass()}`;
+        applyDropPosition(wrapper);
+
+        const media = createContentElement(item);
+        if (!media) {
+          showNext();
+          return;
+        }
+
+        let speech = null;
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          if (speech && activeSpeech === speech) cancelSpeech();
+          removeWrapper(wrapper);
+        };
+
+        wrapper.appendChild(media.card || media.element);
+        constrainMediaByPosition(media.card || media.element, wrapper);
+        const authorTag = createAuthorTag(item);
+        if (authorTag) wrapper.appendChild(authorTag);
+
+        const showDrop = () => {
+          overlay.appendChild(wrapper);
+          currentWrapper = wrapper;
+          currentItem = item;
+          currentKind = media.kind;
+          publishQueueState();
+
+          if (media.kind === 'audio') {
+            media.element.addEventListener('ended', finish, { once: true });
+            media.element.addEventListener('error', finish, { once: true });
+            media.element.volume = volume;
+            media.element.play().catch(() => {});
+            window.setTimeout(() => {
+              if (!finished) {
+                media.element.pause();
+                finish();
+              }
+            }, maxVideoDurationMs);
+            return;
+          }
+
+          if (media.kind === 'video') {
+            media.element.addEventListener('ended', finish, { once: true });
+
+            const originalUrl = media.element.dataset.originalUrl;
+            let retried = false;
+            const handleVideoError = () => {
+              if (finished) return;
+              if (originalUrl && !retried && window.memeOverlay && typeof window.memeOverlay.resolveUrl === 'function') {
+                retried = true;
+                console.log('[OVERLAY] Video error, re-resolving ' + originalUrl.substring(0, 80));
+                window.memeOverlay.resolveUrl(originalUrl).then((result) => {
+                  if (finished) return;
+                  if (result && result.ok && result.url !== media.element.src) {
+                    console.log('[OVERLAY] Re-resolved to fresh URL, retrying');
+                    media.element.src = result.url;
+                    media.element.play().catch(() => {
+                      media.element.controls = true;
+                      finish();
+                    });
+                  } else {
+                    finish();
+                  }
+                }).catch(() => { if (!finished) finish(); });
+              } else {
+                finish();
+              }
+            };
+            media.element.addEventListener('error', handleVideoError);
+            media.element.play().catch(() => {
+              media.element.controls = true;
+            });
+            // Enforce max video duration cap
+            window.setTimeout(() => {
+              if (!finished) {
+                media.element.pause();
+                finish();
+              }
+            }, maxVideoDurationMs);
+            return;
+          }
+
+          if (media.kind === 'image' || media.kind === 'gif') {
+            media.element.addEventListener('error', finish, { once: true });
+          }
+
+          speech = speakText(item.text || media.speechText || '', finish);
+
+          if (speech) {
+            window.setTimeout(() => {
+              speech.allowFinish = true;
+              if (speech.finished || !speech.started) finish();
+            }, displayDurationMs);
+            window.setTimeout(finish, Math.max(displayDurationMs, 30000));
+            return;
+          }
+
+          // For images/GIFs, wait until the media finishes loading before starting the display timer.
+          // This prevents the item from being removed before GIF animation has a chance to play.
+          if (media.kind === 'image' || media.kind === 'gif') {
+            media.element.addEventListener('load', () => {
+              window.setTimeout(finish, displayDurationMs);
+            }, { once: true });
+            // Safety net: never hang longer than 15s even if image never loads
+            window.setTimeout(finish, Math.max(displayDurationMs, 15000));
+          } else {
+            window.setTimeout(finish, displayDurationMs);
+          }
+        };
+
+        const willSpeak = textToSpeechEnabled && (item.text || (media && media.speechText)) && volume > 0 && !(muteWhenFocused && document.hasFocus());
+
+        if (playConfiguredSound()) {
+          window.setTimeout(showDrop, willSpeak ? 500 : 1000);
+        } else {
+          showDrop();
+        }
+      }
+
+      function createContentElement(item) {
+        const attachments = Array.isArray(item.attachments) ? item.attachments : [];
+        console.log('[OVERLAY DEBUG] createContentElement has', attachments.length, 'attachments');
+        attachments.forEach((a, i) => console.log('[OVERLAY DEBUG]   [' + i + '] kind=' + a.kind + ' type=' + a.type + ' isVideo=' + isVideo(a) + ' isGif=' + isGif(a) + ' isImage=' + isImage(a) + ' isAudio=' + isAudio(a)));
+        const pickAttachment = (predicate) => attachments.find(predicate) || null;
+        const attachment = attachments[0] || null;
+
+        const audioAttach = pickAttachment(isAudio);
+        if (audioAttach) {
+          console.log('[OVERLAY DEBUG] Picked audio attachment');
+          const card = document.createElement('div');
+          card.className = 'audio-card';
+
+          const icon = document.createElement('div');
+          icon.className = 'audio-icon';
+          icon.textContent = '♪';
+          card.appendChild(icon);
+
+          const title = document.createElement('div');
+          title.className = 'audio-title';
+          title.textContent = audioAttach.name || item.text || 'Audio drop';
+          card.appendChild(title);
+
+          const visualizer = document.createElement('div');
+          visualizer.className = 'audio-visualizer';
+          for (let i = 0; i < 8; i++) {
+            const bar = document.createElement('div');
+            bar.className = 'bar';
+            visualizer.appendChild(bar);
+          }
+          card.appendChild(visualizer);
+
+          const audioEl = document.createElement('audio');
+          audioEl.src = audioAttach.url;
+          audioEl.autoplay = true;
+          audioEl.volume = volume;
+          audioEl.preload = 'auto';
+          audioEl.style.display = 'none';
+          card.appendChild(audioEl);
+
+          return { kind: 'audio', element: audioEl, card };
+        }
+
+        const videoAttach = pickAttachment(isVideo);
+        if (videoAttach) {
+          console.log('[OVERLAY DEBUG] Picked video attachment: ' + videoAttach.url.substring(0, 80));
+          const video = document.createElement('video');
+          video.className = 'meme-media';
+          video.src = videoAttach.url;
+          video.autoplay = true;
+          video.muted = volume === 0;
+          video.loop = false;
+          video.playsInline = true;
+          video.volume = volume;
+          video.preload = 'auto';
+          if (videoAttach.originalUrl) video.dataset.originalUrl = videoAttach.originalUrl;
+          return { kind: 'video', element: video };
+        }
+
+        const gifAttach = pickAttachment(isGif);
+        if (gifAttach) {
+          console.log('[OVERLAY DEBUG] Picked gif attachment');
+          const image = document.createElement('img');
+          image.className = 'meme-media';
+          image.src = gifAttach.url;
+          image.alt = item.text || 'Discord meme';
+          return { kind: 'gif', element: image };
+        }
+
+        const imageAttach = pickAttachment(isImage);
+        if (imageAttach) {
+          console.log('[OVERLAY DEBUG] Picked image attachment');
+          const image = document.createElement('img');
+          image.className = 'meme-media';
+          image.src = imageAttach.url;
+          image.alt = item.text || 'Discord meme';
+          return { kind: 'image', element: image };
+        }
+
+        const linkAttachment = attachment && attachment.url ? attachment.url : '';
+        const text = [item.text, linkAttachment].filter(Boolean).join('\n').trim();
+        if (text.length === 0) return null;
+
+        const bubble = document.createElement('div');
+        const len = text.length;
+        const sizeClass = len <= 20 ? 'meme-text' : len <= 60 ? 'meme-text meme-text--md' : len <= 120 ? 'meme-text meme-text--sm' : 'meme-text meme-text--xs';
+        bubble.className = sizeClass;
+        bubble.innerHTML = renderDiscordEmojis(escapeHtml(text));
+        return { kind: 'text', element: bubble, speechText: text };
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      function renderDiscordEmojis(str) {
+        return str.replace(/&lt;(a?):(\w+):(\d+)&gt;/g, (_, animated, name, id) => {
+          const ext = animated ? 'gif' : 'png';
+          return `<img class="discord-emoji" src="https://cdn.discordapp.com/emojis/${id}.${ext}" alt=":${name}:">`;
+        });
+      }
+
+      function isVideo(attachment) {
+        const type = `${attachment.kind || ''} ${attachment.type || ''} ${attachment.url || ''} ${attachment.name || ''}`.toLowerCase();
+        return type.includes('video') || /\.(mp4|webm|mov|m4v)(\?|$)/i.test(type);
+      }
+
+      function isAudio(attachment) {
+        const type = `${attachment.kind || ''} ${attachment.type || ''} ${attachment.url || ''} ${attachment.name || ''}`.toLowerCase();
+        return type.includes('audio') || /\.(mp3|ogg|wav|flac|m4a|aac|opus)(\?|$)/i.test(type);
+      }
+
+      function isGif(attachment) {
+        if (!attachment) return false;
+        const attachType = `${attachment.type || ''}`.toLowerCase();
+        const attachName = `${attachment.name || ''}`.toLowerCase();
+        const attachUrl = `${attachment.url || ''}`.toLowerCase();
+        if (attachType === 'image/gif') return true;
+        if (/\.gif$/i.test(attachName)) return true;
+        if (/\.gif(\?|$)/i.test(attachUrl)) return true;
+        const urlPath = attachUrl.split('?')[0];
+        if (/\.gif$/i.test(urlPath)) return true;
+        const haystack = `${attachment.kind || ''} ${attachType} ${attachUrl} ${attachName}`.toLowerCase();
+        return /\.gif(\?|$)/i.test(haystack) || haystack.includes('image/gif');
+      }
+
+      function isImage(attachment) {
+        if (isGif(attachment)) return false;
+        const type = `${attachment.kind || ''} ${attachment.type || ''} ${attachment.url || ''} ${attachment.name || ''}`.toLowerCase();
+        return type.includes('image') || /\.(jpe?g|png|webp|avif)(\?|$)/i.test(type);
+      }
+
+      function createAuthorTag(item) {
+        if (!showAuthorTag) return null;
+
+        const tag = document.createElement('div');
+        tag.className = 'author-tag';
+        tag.style.background = authorTagColor;
+        tag.style.color = readableTextColor(authorTagColor);
+
+        if (item.avatar) {
+          const avatar = document.createElement('img');
+          avatar.className = 'author-avatar';
+          avatar.src = item.avatar;
+          avatar.alt = '';
+          tag.appendChild(avatar);
+        }
+
+        const name = document.createElement('span');
+        name.textContent = item.author || 'Discord';
+        tag.appendChild(name);
+        return tag;
+      }
+
+      function applyDropPosition(wrapper) {
+        const position = randomizePosition
+          ? positions[Math.floor(Math.random() * positions.length)]
+          : positions.find((item) => item.name === defaultPosition) || positions[0];
+        wrapper.dataset.position = position.name;
+        wrapper.style.top = position.top;
+        wrapper.style.left = position.left;
+        wrapper.style.setProperty('--position-transform', 'translate(-50%, -50%)');
+      }
+
+      function constrainMediaByPosition(media, wrapper) {
+        const posName = wrapper.dataset.position;
+        const pos = positions.find((p) => p.name === posName) || positions[0];
+        const leftPct = parseFloat(pos.left);
+        const topPct = parseFloat(pos.top);
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const availW = Math.min(leftPct, 100 - leftPct) / 100 * vw * 2 - 32;
+        const availH = Math.min(topPct, 100 - topPct) / 100 * vh * 2 - 32;
+        media.style.maxWidth = Math.max(20, Math.min(availW, vw * 0.55)) + 'px';
+        media.style.maxHeight = Math.max(20, Math.min(availH, vh * 0.55)) + 'px';
+      }
+
+      function entryAnimationClass() {
+        const animations = ['Pop In', 'Slide Down', 'Fade', 'Bounce'];
+        const selected = entryAnimation === 'Random'
+          ? animations[Math.floor(Math.random() * animations.length)]
+          : entryAnimation;
+
+        if (selected === 'Slide Down') return 'entry-slide';
+        if (selected === 'Fade') return 'entry-fade';
+        if (selected === 'Bounce') return 'entry-bounce';
+        return 'entry-pop';
+      }
+
+      function readableTextColor(color) {
+        const match = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(color || ''));
+        if (!match) return '#fff';
+
+        const red = parseInt(match[1], 16);
+        const green = parseInt(match[2], 16);
+        const blue = parseInt(match[3], 16);
+        const luminance = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+        return luminance > 0.68 ? '#020511' : '#fff';
+      }
+
+      function removeWrapper(wrapper) {
+        if (!wrapper || !wrapper.isConnected) {
+          if (wrapper === currentWrapper) currentWrapper = null;
+          return;
+        }
+
+        wrapper.classList.remove('entry-pop', 'entry-slide', 'entry-fade', 'entry-bounce', 'pop-in');
+        wrapper.classList.add('fade-out');
+
+        window.setTimeout(() => {
+          if (wrapper === currentWrapper) {
+            currentWrapper = null;
+            currentItem = null;
+            currentKind = 'idle';
+          }
+          wrapper.remove();
+          publishQueueState();
+          showNext();
+        }, 400);
+      }
+
+      function clearQueue() {
+        queue.length = 0;
+        updateQueueBadge();
+        sendQueueSize();
+        cancelSpeech();
+
+        if (currentWrapper) {
+          const wrapper = currentWrapper;
+          currentWrapper = null;
+          currentItem = null;
+          currentKind = 'idle';
+          wrapper.querySelectorAll('video, audio').forEach((node) => {
+            node.pause();
+            node.removeAttribute('src');
+            node.load();
+          });
+          cancelSpeech();
+          wrapper.remove();
+        }
+
+        isShowing = false;
+        publishQueueState();
+      }
+
+      function skipCurrent() {
+        cancelSpeech();
+
+        if (!currentWrapper) {
+          showNext();
+          return;
+        }
+
+        const wrapper = currentWrapper;
+        currentWrapper = null;
+        currentItem = null;
+        currentKind = 'idle';
+        wrapper.querySelectorAll('video, audio').forEach((node) => {
+          node.pause();
+          node.removeAttribute('src');
+          node.load();
+        });
+        cancelSpeech();
+        wrapper.remove();
+        isShowing = false;
+        publishQueueState();
+        showNext();
+      }
+
+      function removeQueued(id) {
+        const index = queue.findIndex((item) => item._dropId === id);
+        if (index === -1) return;
+        queue.splice(index, 1);
+        updateQueueBadge();
+        sendQueueSize();
+        publishQueueState();
+      }
+
+      function moveQueued(id, direction) {
+        const index = queue.findIndex((item) => item._dropId === id);
+        const nextIndex = direction === 'up' ? index - 1 : index + 1;
+        if (index < 0 || nextIndex < 0 || nextIndex >= queue.length) return;
+
+        const [item] = queue.splice(index, 1);
+        queue.splice(nextIndex, 0, item);
+        publishQueueState();
+      }
+
+      function playConfiguredSound() {
+        if (!playDropSoundEnabled || dropSound === 'None' || volume <= 0) return false;
+        if (muteWhenFocused && document.hasFocus()) return false;
+
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return false;
+
+        audioContext = audioContext || new AudioContext();
+        if (audioContext.state === 'suspended') {
+          audioContext.resume().catch(() => {});
+        }
+
+        const now = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        const normalized = String(dropSound || '').toLowerCase();
+        const duration = normalized === 'whoosh' ? 0.18 : normalized === 'beep' ? 0.13 : 0.11;
+
+        oscillator.type = normalized === 'whoosh' ? 'sawtooth' : normalized === 'beep' ? 'square' : 'triangle';
+        oscillator.frequency.setValueAtTime(normalized === 'whoosh' ? 220 : normalized === 'beep' ? 880 : 520, now);
+        oscillator.frequency.exponentialRampToValueAtTime(normalized === 'whoosh' ? 760 : normalized === 'beep' ? 880 : 180, now + duration);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.001, volume * 0.28), now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + duration + 0.02);
+        return true;
+      }
+
+      function speakText(text, onFinished) {
+        const speechText = cleanSpeechText(text);
+        if (!textToSpeechEnabled || !speechText || volume <= 0) return null;
+        if (muteWhenFocused && document.hasFocus()) return null;
+
+        cancelSpeech();
+
+        const speech = {
+          allowFinish: false,
+          cancelled: false,
+          finished: false,
+          started: false,
+          audio: null,
+          objectUrl: '',
+          abortController: new AbortController()
+        };
+
+        const handleDone = () => {
+          if (speech.finished) return;
+          speech.finished = true;
+          if (activeSpeech === speech) activeSpeech = null;
+          if (speech.objectUrl) {
+            URL.revokeObjectURL(speech.objectUrl);
+            speech.objectUrl = '';
+          }
+          if (speech.allowFinish && !speech.cancelled) onFinished();
+        };
+
+        activeSpeech = speech;
+        loadNeuralSpeech(speech, speechText, handleDone);
+        return speech;
+      }
+
+      async function loadNeuralSpeech(speech, speechText, handleDone) {
+        try {
+          const response = await fetch(textToSpeechUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              text: speechText,
+              language: textToSpeechLanguage || 'auto'
+            }),
+            signal: speech.abortController.signal
+          });
+
+          if (!response.ok) throw new Error(`TTS HTTP ${response.status}`);
+
+          const blob = await response.blob();
+          if (speech.cancelled) return;
+
+          speech.objectUrl = URL.createObjectURL(blob);
+          speech.audio = new Audio(speech.objectUrl);
+          speech.audio.volume = Math.max(0, Math.min(1, volume));
+          speech.audio.addEventListener('play', () => {
+            speech.started = true;
+          }, { once: true });
+          speech.audio.addEventListener('ended', handleDone, { once: true });
+          speech.audio.addEventListener('error', handleDone, { once: true });
+          await speech.audio.play();
+        } catch (error) {
+          if (!speech.cancelled) {
+            console.warn('Online text-to-speech failed', error);
+            handleDone();
+          }
+        }
+      }
+
+      function cleanSpeechText(value) {
+        return String(value || '')
+          .replace(/https?:\/\/[^\s<>"')]+/gi, ' link ')
+          .replace(/<@!?\d+>/g, ' user ')
+          .replace(/<#\d+>/g, ' channel ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function cancelSpeech() {
+        if (activeSpeech) {
+          activeSpeech.cancelled = true;
+          activeSpeech.finished = true;
+          if (activeSpeech.abortController) activeSpeech.abortController.abort();
+          if (activeSpeech.audio) {
+            activeSpeech.audio.pause();
+            activeSpeech.audio.removeAttribute('src');
+            activeSpeech.audio.load();
+          }
+          if (activeSpeech.objectUrl) URL.revokeObjectURL(activeSpeech.objectUrl);
+          activeSpeech = null;
+        }
+      }
+
+      function setVolume(value) {
+        const next = Number(value);
+        volume = Number.isFinite(next) ? Math.max(0, Math.min(1, next)) : DEFAULTS.volume;
+        if (volume <= 0) cancelSpeech();
+        if (activeSpeech && activeSpeech.audio) {
+          activeSpeech.audio.volume = volume;
+        }
+
+        for (const media of document.querySelectorAll('video, audio')) {
+          media.volume = volume;
+          media.muted = volume === 0;
+        }
+      }
+
+      function testDrop() {
+        enqueue({
+          author: 'MemeOverlay',
+          avatar: '',
+          text: 'Local test drop',
+          attachments: [],
+          timestamp: Date.now()
+        });
+      }
+
+      window.setVolume = setVolume;
+      window.clearMemeQueue = clearQueue;
+      window.skipCurrentMeme = skipCurrent;
+      window.testMemeDrop = testDrop;
+
+      if (window.memeOverlay) {
+        window.memeOverlay.onSetVolume(setVolume);
+        window.memeOverlay.onOverlayConfig(applyConfig);
+        window.memeOverlay.onClearQueue(clearQueue);
+        window.memeOverlay.onSkipCurrent(skipCurrent);
+        window.memeOverlay.onTestDrop(testDrop);
+        window.memeOverlay.onEnqueueDrop(enqueue);
+        window.memeOverlay.onRemoveQueued(removeQueued);
+        window.memeOverlay.onMoveQueued(moveQueued);
+      }
+
+      publishQueueState(false);
+      connect();
+    })();
+  </script>
+</body>
+</html>
